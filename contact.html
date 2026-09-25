@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact – NOVA MART</title>
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/chatbot.css">
+</head>
+<body data-page="contact">
+<div id="site-header"></div>
+<div class="page-head"><div class="container"><h1>Contact Us</h1><p>Questions about an order or a product? We're here to help.</p></div></div>
+<main>
+  <div class="container contact">
+    <form id="contact-form" class="panel" novalidate>
+      <h3>Send us a message</h3>
+      <div class="form-grid">
+        <div class="field"><label for="c-name">Name</label><input id="c-name" data-req><span class="error"></span></div>
+        <div class="field"><label for="c-email">Email</label><input id="c-email" type="email" data-req><span class="error"></span></div>
+        <div class="field field--full"><label for="c-subject">Subject</label><select id="c-subject"><option>Order question</option><option>Product question</option><option>Returns &amp; refunds</option><option>Other</option></select></div>
+        <div class="field field--full"><label for="c-msg">Message</label><textarea id="c-msg" rows="5" data-req></textarea><span class="error"></span></div>
+      </div>
+      <button class="btn btn--primary" type="submit" style="margin-top:1rem">Send Message</button>
+    </form>
+    <div class="contact__list">
+      <div class="info-card"><span class="benefit__icon">✉️</span><div><b>Email</b><br>support@novamart.demo</div></div>
+      <div class="info-card"><span class="benefit__icon">📞</span><div><b>Phone</b><br>+1 (555) 010-2030 · Mon–Sun, 8am–8pm</div></div>
+      <div class="info-card"><span class="benefit__icon">📍</span><div><b>Address</b><br>120 Market Street, Austin, TX 78701</div></div>
+    </div>
+  </div>
+  <section class="section section--soft" id="faq"><div class="container">
+    <div class="section__head"><h2>Frequently Asked Questions</h2></div>
+    <div class="faq">
+      <div><button aria-expanded="false">How long does shipping take?</button><p>Standard delivery takes 3–5 business days. Orders over $100 ship free; otherwise a flat $7.99 fee applies.</p></div>
+      <div><button aria-expanded="false">What is your return policy?</button><p>You can return any unused item in its original packaging within 30 days for a full refund.</p></div>
+      <div><button aria-expanded="false">How can I track my order?</button><p>Once your order ships you'll receive an email with a tracking link and order number (e.g. NM-123456).</p></div>
+      <div><button aria-expanded="false">Which payment methods do you accept?</button><p>We accept major credit and debit cards, PayPal and cash on delivery in selected regions.</p></div>
+      <div><button aria-expanded="false">Do products come with a warranty?</button><p>Yes. Electronics and smart gadgets include a 1-year manufacturer warranty.</p></div>
+    </div>
+  </div></section>
+</main>
+<div id="site-footer"></div>
+<script src="js/products.js"></script>
+<script src="js/cart.js"></script>
+<script src="js/main.js"></script>
+<script src="js/chatbot.js"></script>
+</body>
+</html>

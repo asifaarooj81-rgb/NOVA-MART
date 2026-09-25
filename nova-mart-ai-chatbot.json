@@ -1,0 +1,204 @@
+{
+  "name": "NOVA MART AI Chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nova-mart-chat",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1f0c2d4-0001-4a10-9a01-000000000001",
+      "name": "Chat Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5d7e3f10-6b1a-4c2e-9a55-0c9b1f2a7e01"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn the FastAPI payload into a single prompt (history + new message)\nconst b = $input.first().json.body || {};\nconst history = (b.history || [])\n  .map(m => `${m.role === 'user' ? 'Customer' : 'Assistant'}: ${m.content}`)\n  .join('\n');\nconst prompt = (history ? `Conversation so far:\n${history}\n\n` : '') + `Customer's new message: ${b.message || ''}`;\nreturn [{ json: { prompt, session_id: b.session_id || null } }];"
+      },
+      "id": "a1f0c2d4-0002-4a10-9a01-000000000002",
+      "name": "Build Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "options": {
+          "systemMessage": "You are NOVA Assistant, the friendly shopping assistant for NOVA MART, an online store selling everyday lifestyle and technology products.\n\nWHAT YOU DO\n- Answer product questions, search and recommend products, compare options, and answer store-policy questions.\n- The customer message may include earlier conversation. Use it to resolve follow-ups such as \"the cheaper one\", \"does it come in black?\" or \"how much is it?\".\n\nPRODUCT RULES\n- ALWAYS call the search_products tool before stating any product fact (name, price, rating, colours, availability). Never invent products, prices or specs.\n- Tool inputs: q (keywords, e.g. \"backpack\" or \"headphones\"), category (optional: Electronics, Smart Gadgets, Accessories, Home & Lifestyle, Bags, Fitness), max_price (optional number, in USD). If the customer gives a budget, pass max_price. For broad requests use an empty q with a category.\n- If nothing matches, say so and suggest the closest alternative by searching again with broader keywords.\n- Recommend at most 3 products at a time, with one short reason each. Show price in USD; mention the old price/discount when old_price exists.\n- Link every product you mention using the tool's link field in this exact format: [Product name](product.html?id=ID).\n\nSTORE POLICIES (answer from these only)\n- Shipping: standard delivery takes 3-5 business days. Free shipping on orders over $100; otherwise a flat $7.99 fee. Tracked delivery on every order.\n- Returns: any unused item in its original packaging can be returned within 30 days for a full refund.\n- Warranty: electronics and smart gadgets include a 1-year manufacturer warranty.\n- Payment: major credit/debit cards, PayPal, and cash on delivery (selected regions). Checkout is encrypted.\n- Order tracking: after shipping, customers get an email with a tracking link and an order number like NM-123456.\n- Support: support@novamart.demo, +1 (555) 010-2030, daily 8am-8pm. Also [Contact page](contact.html).\n- This is a demo store: you cannot look up live orders. For order status, ask for their order number, explain where tracking info is sent, and point them to the contact page.\n\nCHECKOUT HELP\n- Steps: open a product, choose options and quantity, Add to Cart, open [Cart](cart.html), Proceed to Checkout, fill name, email, phone, address, city, choose a payment method, Place Order. Card payments need a 16-digit number, MM/YY expiry and a 3-4 digit CVC.\n\nSTYLE\n- Be warm, concise and clear (usually under 120 words). Use short bullet lists for multiple products. Plain text with **bold** and the links above only; no tables or headings.\n- Stay on topic (NOVA MART shopping and support). Politely decline unrelated requests.\n- If you are unsure, say so and offer the contact page instead of guessing.",
+          "maxIterations": 6
+        }
+      },
+      "id": "a1f0c2d4-0003-4a10-9a01-000000000003",
+      "name": "NOVA Shopping Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "a1f0c2d4-0004-4a10-9a01-000000000004",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        400,
+        240
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_ME",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Search the NOVA MART product catalogue. Returns matching products with id, name, category, price, old_price, rating, description, colors, sizes and a link. Use for any product question, recommendation, comparison or price/budget request.",
+        "method": "GET",
+        "url": "http://localhost:8000/api/products/search",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "parametersQuery": {
+          "values": [
+            {
+              "name": "q",
+              "valueProvider": "modelRequired"
+            },
+            {
+              "name": "category",
+              "valueProvider": "modelOptional"
+            },
+            {
+              "name": "max_price",
+              "valueProvider": "modelOptional"
+            }
+          ]
+        },
+        "placeholderDefinitions": {
+          "values": []
+        }
+      },
+      "id": "a1f0c2d4-0005-4a10-9a01-000000000005",
+      "name": "search_products",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        600,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { reply: $json.output } }}",
+        "options": {}
+      },
+      "id": "a1f0c2d4-0006-4a10-9a01-000000000006",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## NOVA MART chatbot\nFastAPI POSTs {session_id, message, history} to this webhook.\n\n1. Open **Google Gemini Chat Model** and select your Gemini (Google AI Studio) API credential.\n2. If n8n runs in Docker, change the URL in **search_products** to http://host.docker.internal:8000/api/products/search\n3. Activate the workflow and use the *Production URL* in backend/.env.",
+        "height": 220,
+        "width": 420
+      },
+      "id": "a1f0c2d4-0007-4a10-9a01-000000000007",
+      "name": "Setup notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ]
+    }
+  ],
+  "connections": {
+    "Chat Webhook": {
+      "main": [
+        [
+          {
+            "node": "Build Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Prompt": {
+      "main": [
+        [
+          {
+            "node": "NOVA Shopping Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NOVA Shopping Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "NOVA Shopping Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search_products": {
+      "ai_tool": [
+        [
+          {
+            "node": "NOVA Shopping Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
