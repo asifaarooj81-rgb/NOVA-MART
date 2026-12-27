@@ -19,9 +19,20 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent
+# Load backend/.env first, then a repo-root .env as fallback (root-level deployment
+# puts its .env there). override=False keeps real environment variables — and the
+# backend/.env values loaded first — taking precedence.
 load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR.parent / ".env")
 
-N8N_WEBHOOK_URL = os.getenv("N8N_WEBHOOK_URL", "http://localhost:5678/webhook/nova-mart-chat")
+
+def _env_url(name: str, default: str) -> str:
+    # Tolerate copy-paste artifacts (surrounding quotes / whitespace) and treat an
+    # empty value as unset, instead of silently calling a corrupted URL.
+    return os.getenv(name, "").strip().strip("\"'").strip() or default
+
+
+N8N_WEBHOOK_URL = _env_url("N8N_WEBHOOK_URL", "http://localhost:5678/webhook/nova-mart-chat")
 N8N_TIMEOUT = float(os.getenv("N8N_TIMEOUT_SECONDS", "45"))
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5174").split(",") if o.strip()]
 PRODUCTS_JS = Path(os.getenv("PRODUCTS_JS_PATH", BASE_DIR.parent / "js" / "products.js"))
@@ -122,7 +133,11 @@ async def chat(req: ChatRequest):
 
     payload = {"session_id": sid, "message": message, "history": history}
     try:
-        async with httpx.AsyncClient(timeout=N8N_TIMEOUT) as client:
+        # trust_env=False: call the webhook directly. With the default (True), stray
+        # HTTP_PROXY/HTTPS_PROXY env vars divert the request through a proxy (httpx
+        # does not bypass localhost without NO_PROXY) — unlike PowerShell, which
+        # bypasses the system proxy for localhost — so n8n never sees the request.
+        async with httpx.AsyncClient(timeout=N8N_TIMEOUT, trust_env=False) as client:
             r = await client.post(N8N_WEBHOOK_URL, json=payload)
         r.raise_for_status()
         reply = str(r.json().get("reply", "")).strip()
